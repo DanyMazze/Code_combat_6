@@ -1,5 +1,8 @@
+from __future__ import annotations
 from character import Character
-from player import Player
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from player import Player
 
 class Enemy(Character):
     def __init__(self, name, health, physical_attack: tuple, magic_attack: tuple=0, physical_defense=0, magic_defense=0, attack_type="physical"):
@@ -63,5 +66,3 @@ class Boss(Enemy):
         
         # Set cooldown
         self.special_ability["current_cooldown"] = self.special_ability["reload_time"]
-
-

@@ -1,5 +1,6 @@
 from weapon import Weapon
 from armor import Armor
+from enemy import Enemy, Boss
 from random import choices, randint
 
 class Factory:
@@ -132,6 +133,121 @@ class Factory:
 
     def create_consumable(self):
         pass  # non ancora implementato, previsto per future versioni
+
+    # -------------------------------------------------------------------------
+    # Nemici
+    # -------------------------------------------------------------------------
+
+    # Ogni template definisce il "carattere" del nemico:
+    # base_hp, base_str (attacco fisico), base_int (attacco magico),
+    # base_pdef, base_mdef, attack_type preferito
+    ENEMY_TEMPLATES = [
+        {'name': 'Goblin',        'base_hp': 20, 'base_str': 6,  'base_int': 2,  'base_pdef': 1, 'base_mdef': 0, 'attack_type': 'physical'},
+        {'name': 'Skeleton',      'base_hp': 18, 'base_str': 7,  'base_int': 0,  'base_pdef': 3, 'base_mdef': 0, 'attack_type': 'physical'},
+        {'name': 'Wolf',          'base_hp': 22, 'base_str': 8,  'base_int': 0,  'base_pdef': 1, 'base_mdef': 0, 'attack_type': 'physical'},
+        {'name': 'Dark Mage',     'base_hp': 16, 'base_str': 2,  'base_int': 9,  'base_pdef': 0, 'base_mdef': 3, 'attack_type': 'magic'},
+        {'name': 'Troll',         'base_hp': 35, 'base_str': 10, 'base_int': 0,  'base_pdef': 5, 'base_mdef': 1, 'attack_type': 'physical'},
+        {'name': 'Wraith',        'base_hp': 20, 'base_str': 4,  'base_int': 8,  'base_pdef': 1, 'base_mdef': 4, 'attack_type': 'magic'},
+        {'name': 'Bandit',        'base_hp': 24, 'base_str': 8,  'base_int': 1,  'base_pdef': 2, 'base_mdef': 0, 'attack_type': 'physical'},
+        {'name': 'Giant Spider',  'base_hp': 19, 'base_str': 7,  'base_int': 3,  'base_pdef': 2, 'base_mdef': 1, 'attack_type': 'physical'},
+        {'name': 'Necromancer',   'base_hp': 18, 'base_str': 1,  'base_int': 11, 'base_pdef': 0, 'base_mdef': 5, 'attack_type': 'magic'},
+        {'name': 'Orc Warrior',   'base_hp': 30, 'base_str': 11, 'base_int': 0,  'base_pdef': 4, 'base_mdef': 0, 'attack_type': 'physical'},
+    ]
+
+    BOSS_TEMPLATES = [
+        {'name': 'Goblin King',      'base_hp': 80,  'base_str': 14, 'base_int': 5,  'base_pdef': 6,  'base_mdef': 2,  'attack_type': 'physical'},
+        {'name': 'Lich Lord',        'base_hp': 70,  'base_str': 3,  'base_int': 18, 'base_pdef': 2,  'base_mdef': 10, 'attack_type': 'magic'},
+        {'name': 'Stone Golem',      'base_hp': 100, 'base_str': 16, 'base_int': 0,  'base_pdef': 14, 'base_mdef': 4,  'attack_type': 'physical'},
+        {'name': 'Shadow Dragon',    'base_hp': 90,  'base_str': 15, 'base_int': 12, 'base_pdef': 8,  'base_mdef': 8,  'attack_type': 'physical'},
+        {'name': 'Demon Sorcerer',   'base_hp': 75,  'base_str': 8,  'base_int': 20, 'base_pdef': 4,  'base_mdef': 12, 'attack_type': 'magic'},
+    ]
+
+    # Prefissi per nemici di alto livello (aggiunto al nome base)
+    ENEMY_LEVEL_PREFIXES = {
+        range(1,  11): '',
+        range(11, 21): 'Elite ',
+        range(21, 31): 'Champion ',
+        range(31, 51): 'Ancient ',
+        range(51, 101): 'Legendary ',
+    }
+
+    def _enemy_prefix(self, level: int) -> str:
+        """Restituisce il prefisso di difficoltà in base al livello."""
+        for r, prefix in self.ENEMY_LEVEL_PREFIXES.items():
+            if level in r:
+                return prefix
+        return 'Mythic '  # livello 100+
+
+    def _scale_enemy_stat(self, base: int, level: int) -> int:
+        """Scala una statistica nemica con il livello (+12% per livello)."""
+        return max(1, round(base * (1 + (level - 1) * 0.12)))
+
+    def create_enemy(self, level: int = 1) -> Enemy:
+        """
+        Genera un nemico casuale scalato per il livello indicato.
+        Tutte le statistiche crescono del 12% per livello.
+        """
+        template = choices(self.ENEMY_TEMPLATES, k=1)[0]
+        prefix = self._enemy_prefix(level)
+        name = f"{prefix}{template['name']}"
+
+        health          = self._scale_enemy_stat(template['base_hp'],   level)
+        physical_defense = self._scale_enemy_stat(template['base_pdef'], level) if template['base_pdef'] > 0 else 0
+        magic_defense    = self._scale_enemy_stat(template['base_mdef'], level) if template['base_mdef'] > 0 else 0
+
+        enemy = Enemy(
+            name=name,
+            health=health,
+            physical_attack=(0, 0),  # placeholder: il danno viene calcolato via Stats
+            magic_attack=(0, 0),
+            physical_defense=physical_defense,
+            magic_defense=magic_defense,
+            attack_type=template['attack_type'],
+        )
+
+        # Imposta le stat di attacco direttamente sull'oggetto Stats
+        enemy.stats.base_stats['strength']     = self._scale_enemy_stat(template['base_str'], level)
+        enemy.stats.base_stats['intelligence'] = self._scale_enemy_stat(template['base_int'], level)
+
+        return enemy
+
+    def create_boss(self, level: int = 10) -> Boss:
+        """
+        Genera un boss scalato per il livello indicato.
+        I boss hanno stat base molto più elevate e un'abilità speciale casuale.
+        Pensato per essere chiamato ogni 10 livelli.
+        """
+        template = choices(self.BOSS_TEMPLATES, k=1)[0]
+        name = f"{template['name']}"
+
+        # I boss hanno un bonus extra di HP rispetto ai nemici normali
+        health           = self._scale_enemy_stat(template['base_hp'],   level) 
+        physical_defense = self._scale_enemy_stat(template['base_pdef'], level) if template['base_pdef'] > 0 else 0
+        magic_defense    = self._scale_enemy_stat(template['base_mdef'], level) if template['base_mdef'] > 0 else 0
+
+        # L'abilità del boss è sempre damage o debuff (si adatta al suo stile)
+        if template['attack_type'] == 'physical':
+            ability_type = choices(['damage', 'debuff'], weights=[60, 40], k=1)[0]
+        else:
+            ability_type = choices(['damage', 'debuff'], weights=[40, 60], k=1)[0]
+
+        special_ability = self.create_ability(level=level, effect_type=ability_type)
+
+        boss = Boss(
+            name=name,
+            health=health,
+            physical_attack=(0, 0),
+            magic_attack=(0, 0),
+            physical_defense=physical_defense,
+            magic_defense=magic_defense,
+            attack_type=template['attack_type'],
+            special_ability=special_ability,
+        )
+
+        boss.stats.base_stats['strength']     = self._scale_enemy_stat(template['base_str'], level)
+        boss.stats.base_stats['intelligence'] = self._scale_enemy_stat(template['base_int'], level)
+
+        return boss
 
     # -------------------------------------------------------------------------
     # Abilità

@@ -1,6 +1,9 @@
+from __future__ import annotations
 from character import Character
 from inventory import Inventory
-from enemy import Enemy
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from enemy import Enemy
 from stats import Stats
 
 class Player(Character):
@@ -56,5 +59,3 @@ class Player(Character):
         
         # Set cooldown
         self.ability["current_cooldown"] = self.ability["reload_time"]
-
-
