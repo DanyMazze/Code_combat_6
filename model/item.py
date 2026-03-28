@@ -1,5 +1,5 @@
 class Item:
-    def __init__(self, name, item_type, rarity):
+    def __init__(self, name, item_type, rarity, magical_property=None):
         if not isinstance(name, str):
             raise TypeError("name must be a string")
         if not isinstance(item_type, str):
@@ -14,3 +14,4 @@ class Item:
         self.name = name
         self.item_type = item_type
         self.rarity = rarity
+        self.magical_property = magical_property

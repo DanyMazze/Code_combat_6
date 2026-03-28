@@ -1,22 +1,18 @@
 import typing
+from stats import Stats
 
 class Character:
-    def __init__(self, name, health, physical_attack, magic_attack=0):
+    def __init__(self, name, health):
         if not isinstance(name, str):
             raise TypeError("name must be a string")
         if not isinstance(health, int) or health <= 0:
             raise ValueError("health must be a positive integer")
-        if not isinstance(physical_attack, int) or physical_attack < 0:
-            raise ValueError("physical_attack must be a non-negative integer")
-        if not isinstance(magic_attack, int) or magic_attack < 0:
-            raise ValueError("magic_attack must be a non-negative integer")
         self.name = name
         self.max_health = health
         self.health = self.max_health
-        self.physical_attack = physical_attack
-        self.magic_attack = magic_attack
         self.physical_defense = 0
         self.magic_defense = 0
+        self.stats = Stats()
 
     def take_damage(self, damage: int, damage_type: str = "physical") -> int:
         """Reduces the character's health by the specified damage amount, ensuring that health does not drop below zero."""

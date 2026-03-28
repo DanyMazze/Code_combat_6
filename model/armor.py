@@ -14,7 +14,6 @@ class Armor(Item):
 
         self.physical_defense = physical_defense
         self.magic_defense = magic_defense
-        self.magical_property = self.magical_property
 
     def get_defense(self) -> tuple[int, int]:
         """Returns the physical and magic defense values of the armor."""
