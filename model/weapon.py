@@ -4,7 +4,7 @@ from random import randint
 
 class Weapon(Item):
     def __init__(self, name, item_type, rarity, min_damage, max_damage, weapon_type, weapon_attribute):
-        super().__init__(name, item_type, rarity)
+        super().__init__(name, item_type, rarity, magical_property=None)
         if not isinstance(min_damage, int) or not isinstance(max_damage, int):
             raise TypeError("min_damage and max_damage must be integers")
         if min_damage < 0 or max_damage < 0:
@@ -20,6 +20,7 @@ class Weapon(Item):
         self.max_damage = max_damage
         self.weapon_type = weapon_type
         self.weapon_attribute = weapon_attribute
+        self.magical_property = self.magical_property
     
     def get_damage(self, wielder: 'Character') -> tuple[int, str]:
         """Calculates the damage dealt by the weapon based on its damage range and the wielder's attributes."""
